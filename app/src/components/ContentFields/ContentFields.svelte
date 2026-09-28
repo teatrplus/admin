@@ -16,6 +16,7 @@
     contentFields,
     contentLabel,
     recordLabel,
+    sortStaffCredits,
     type ContentField,
     type ContentRecord,
   } from '@/lib/pocketbase/content'
@@ -135,53 +136,70 @@
                 ])}
             />
           {:else if field.many}
-            <SortableList
-              items={(record[field.name] || []) as ContentRecord[]}
-              label={label(field.label)}
-              itemLabel={(item, index) => recordLabel(item, language, choices) || `${index + 1}`}
-              {disabled}
-              onReorder={(items) => (record[field.name] = items)}
-            >
-              {#snippet children(item, index)}
-                <details class="content_fields-item" open={!item.id}>
-                  <summary class="content_fields-summary"
-                    >{recordLabel(item, language, choices) || `${label(field.label)} ${index + 1}`}</summary
-                  >
-                  <div class="content_fields-row">
+            {#snippet ownedItem(item: ContentRecord, index: number)}
+              <details class="content_fields-item" open={!item.id}>
+                <summary class="content_fields-summary"
+                  >{recordLabel(item, language, choices) || `${label(field.label)} ${index + 1}`}</summary
+                >
+                <div class="content_fields-row">
+                  {#if field.collection !== 't_staff_role'}
                     <span class="content_fields-hint">{index + 1}</span>
-                    <Button
-                      shape="square"
-                      color="danger"
-                      variant="ghost"
-                      size="sm"
-                      aria-label={tr('Remove item', 'Удалить пункт')}
-                      onclick={() =>
-                        (record[field.name] = record[field.name].filter(
-                          (candidate: ContentRecord) => candidate !== item,
-                        ))}
-                      {disabled}><TrashIcon /></Button
-                    >
-                  </div>
-                  <ContentFields
-                    fields={contentFields(field)}
-                    bind:record={
-                      () => item,
-                      (updated) => {
-                        record[field.name] = record[field.name].map((current: ContentRecord) =>
-                          current === item ? updated : current,
-                        )
-                      }
+                  {/if}
+                  <Button
+                    shape="square"
+                    color="danger"
+                    variant="ghost"
+                    size="sm"
+                    aria-label={tr('Remove item', 'Удалить пункт')}
+                    onclick={() =>
+                      (record[field.name] = record[field.name].filter(
+                        (candidate: ContentRecord) => candidate !== item,
+                      ))}
+                    {disabled}><TrashIcon /></Button
+                  >
+                </div>
+                <ContentFields
+                  fields={contentFields(field)}
+                  bind:record={
+                    () => item,
+                    (updated) => {
+                      record[field.name] = record[field.name].map((current: ContentRecord) =>
+                        current === item ? updated : current,
+                      )
                     }
-                    {language}
-                    path={`${name}-${index}`}
-                    {choices}
-                    {addFile}
-                    {uploadUrls}
-                    {disabled}
-                  />
-                </details>
-              {/snippet}
-            </SortableList>
+                  }
+                  {language}
+                  path={`${name}-${index}`}
+                  {choices}
+                  {addFile}
+                  {uploadUrls}
+                  {disabled}
+                />
+              </details>
+            {/snippet}
+            {#if field.collection === 't_staff_role'}
+              <p class="content_fields-hint">
+                {tr(
+                  'Sorted automatically: director, actors, production team, administration; alphabetically within each group.',
+                  'Автоматический порядок: руководитель, актёры, постановочная группа, администрация; по алфавиту внутри каждой группы.',
+                )}
+              </p>
+              {#each sortStaffCredits(record[field.name] || [], language, choices) as item (item)}
+                {@render ownedItem(item, record[field.name].indexOf(item))}
+              {/each}
+            {:else}
+              <SortableList
+                items={(record[field.name] || []) as ContentRecord[]}
+                label={label(field.label)}
+                itemLabel={(item, index) => recordLabel(item, language, choices) || `${index + 1}`}
+                {disabled}
+                onReorder={(items) => (record[field.name] = items)}
+              >
+                {#snippet children(item, index)}
+                  {@render ownedItem(item, index)}
+                {/snippet}
+              </SortableList>
+            {/if}
             <Button
               variant="outline"
               {disabled}

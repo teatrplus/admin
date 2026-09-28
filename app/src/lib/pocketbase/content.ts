@@ -41,6 +41,32 @@ export const contentLabel = (value: string, language: string) => {
 }
 export const contentFields = (field: ContentField): ContentField[] =>
   field.fields || contentDefinitions[field.collection!]!.sections.flatMap((section) => section.fields)
+
+export function sortStaffCredits(
+  credits: ContentRecord[],
+  language: string,
+  choices: Record<string, ContentRecord[]>,
+): ContentRecord[] {
+  const departments = ['artistic_director', 'actor', 'production', 'administration']
+  const staffById = new Map((choices.t_staff || []).map((staff) => [staff.id, staff]))
+  const collator = new Intl.Collator(language)
+  const departmentOrder = (staff?: ContentRecord) => {
+    const index = departments.indexOf(staff?.role)
+    return index < 0 ? departments.length : index
+  }
+  const staffName = (staff?: ContentRecord) =>
+    staff?.[`name_${language}`] || staff?.name_ru || staff?.name_en || staff?.name_uz || staff?.id || ''
+  return [...credits].sort((a, b) => {
+    const left = staffById.get(a.staff)
+    const right = staffById.get(b.staff)
+    return (
+      departmentOrder(left) - departmentOrder(right) ||
+      collator.compare(staffName(left), staffName(right)) ||
+      collator.compare(recordLabel(a, language, choices), recordLabel(b, language, choices))
+    )
+  })
+}
+
 export function blankRecord(fields: ContentField[]): ContentRecord {
   return Object.fromEntries(
     fields.flatMap((field): [string, unknown][] => {
