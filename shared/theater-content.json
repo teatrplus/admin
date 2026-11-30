@@ -1929,20 +1929,29 @@
             "name": "copyright",
             "label": "Copyright / Авторское право",
             "type": "localized"
-          },
+          }
+        ]
+      },
+      {
+        "name": "ticket_operator",
+        "label": "Ticket operator / Билетный оператор",
+        "description": "Footer logos · JPG, PNG or SVG / Логотипы в подвале · JPG, PNG или SVG",
+        "fields": [
           {
             "name": "ticket_logo",
-            "label": "Ticket provider logo for light theme (JPG, PNG, SVG) / Логотип билетного оператора для светлой темы (JPG, PNG, SVG)",
-            "type": "file"
+            "label": "Light theme / Светлая тема",
+            "type": "file",
+            "previewTheme": "light"
           },
           {
             "name": "ticket_logo_dark",
-            "label": "Ticket provider logo for dark theme (JPG, PNG, SVG) / Логотип билетного оператора для тёмной темы (JPG, PNG, SVG)",
-            "type": "file"
+            "label": "Dark theme / Тёмная тема",
+            "type": "file",
+            "previewTheme": "dark"
           },
           {
             "name": "ticket_button",
-            "label": "Ticket operator / Билетный оператор",
+            "label": "Ticket link / Ссылка на билеты",
             "type": "owned",
             "collection": "_button",
             "fields": [

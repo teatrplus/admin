@@ -11,6 +11,7 @@ export type ContentField = {
   multiline?: boolean
   required?: boolean
   immutable?: boolean
+  previewTheme?: 'light' | 'dark'
   video?: boolean
   options?: string[]
   optionLabels?: Record<string, string>

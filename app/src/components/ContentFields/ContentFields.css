@@ -85,3 +85,18 @@
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
+
+.content_fields-group[data-logo-preview='true'] .content_fields-preview {
+  max-width: none;
+}
+.content_fields-group[data-logo-preview='true'] .gallery_image,
+.content_fields-group[data-logo-preview='true'] .media_dropzone {
+  height: 9rem;
+  aspect-ratio: auto;
+  background: var(--bg-page);
+  border-radius: var(--radius-md);
+}
+.content_fields-group[data-logo-preview='true'] .gallery_image-image {
+  object-fit: contain;
+  padding: var(--space-4) var(--space-4) var(--space-8);
+}

@@ -227,7 +227,7 @@
           {/if}
         </div>
       {:else if field.type === 'file'}
-        <div class="content_fields-group">
+        <div class="content_fields-group" data-logo-preview={field.previewTheme ? 'true' : undefined}>
           <h3 class="content_fields-heading">{label(field.label)}</h3>
           {#if field.video}
             {#if record[field.name]}<video
@@ -284,22 +284,24 @@
               onFiles={(files) => (record[field.name] = [...(record[field.name] || []), ...files.map(addFile)])}
             />
           {:else}
-            {#if record[field.name]}<div class="content_fields-preview">
-                <GalleryImage
-                  src={mediaUrl(record[field.name])}
+            <div class="content_fields-media" data-theme={field.previewTheme}>
+              {#if record[field.name]}<div class="content_fields-preview">
+                  <GalleryImage
+                    src={mediaUrl(record[field.name])}
+                    {disabled}
+                    canDelete={!field.required}
+                    onDelete={() => (record[field.name] = '')}
+                    onReplace={(file) => (record[field.name] = addFile(file))}
+                  />
+                </div>
+              {:else}<MediaDropzone
+                  label={tr('Choose an image', 'Выбрать изображение')}
                   {disabled}
-                  canDelete={!field.required}
-                  onDelete={() => (record[field.name] = '')}
-                  onReplace={(file) => (record[field.name] = addFile(file))}
-                />
-              </div>
-            {:else}<MediaDropzone
-                label={tr('Choose an image', 'Выбрать изображение')}
-                {disabled}
-                onFiles={(files) => {
-                  if (files[0]) record[field.name] = addFile(files[0])
-                }}
-              />{/if}
+                  onFiles={(files) => {
+                    if (files[0]) record[field.name] = addFile(files[0])
+                  }}
+                />{/if}
+            </div>
           {/if}
         </div>
       {:else if (field.type === 'relation' || field.type === 'membership') && field.many}
