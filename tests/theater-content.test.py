@@ -131,23 +131,28 @@ def run_ticket_logo(moderator):
     settings_path = '/api/collections/t_site_settings/records/' + settings['record']['id']
     svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="40" height="20"/></svg>'
     jpeg = (ROOT / 'pb_migrations/content-assets/director.jpg').read_bytes()
-    for filename, data, mime in [
-        ('tickets.png', image, 'image/png'),
-        ('tickets.jpg', jpeg, 'image/jpeg'),
-        ('tickets.svg', svg, 'image/svg+xml'),
-    ]:
-        settings['record']['ticket_logo'] = '@upload:0'
-        settings = expect(*request('POST', save_path, settings, moderator, files=[(filename, data)]))
-        public = expect(*request('GET', settings_path))
-        assert public['ticket_logo'] == settings['record']['ticket_logo']
-        media_path = '/api/files/{collectionId}/{id}/{ticket_logo}'.format(**public)
-        with urllib.request.urlopen(ORIGIN + media_path, timeout=30) as response:
-            assert response.headers.get_content_type() == mime
-            assert response.read() == data
-    settings['record']['ticket_logo'] = ''
-    assert expect(*request('POST', save_path, settings, moderator, files=[]))['record']['ticket_logo'] == ''
-    assert expect(*request('GET', settings_path))['ticket_logo'] == ''
-    print('PASS: ticket logo upload, replacement, public delivery in PNG/JPEG/SVG and removal')
+    for field, other in [('ticket_logo', 'ticket_logo_dark'), ('ticket_logo_dark', 'ticket_logo')]:
+        other_logo = settings['record'][other]
+        for filename, data, mime in [
+            ('tickets.png', image, 'image/png'),
+            ('tickets.jpg', jpeg, 'image/jpeg'),
+            ('tickets.svg', svg, 'image/svg+xml'),
+        ]:
+            settings['record'][field] = '@upload:0'
+            settings = expect(*request('POST', save_path, settings, moderator, files=[(filename, data)]))
+            public = expect(*request('GET', settings_path))
+            assert public[field] == settings['record'][field]
+            assert public[other] == other_logo
+            media_path = '/api/files/{collectionId}/{id}/'.format(**public) + public[field]
+            with urllib.request.urlopen(ORIGIN + media_path, timeout=30) as response:
+                assert response.headers.get_content_type() == mime
+                assert response.read() == data
+    for field in ['ticket_logo_dark', 'ticket_logo']:
+        settings['record'][field] = ''
+        settings = expect(*request('POST', save_path, settings, moderator, files=[]))
+        assert settings['record'][field] == ''
+        assert expect(*request('GET', settings_path))[field] == ''
+    print('PASS: separate light/dark ticket logo uploads, replacement, public delivery in PNG/JPEG/SVG and removal')
 
 
 def run(legal_only=False, staff_only=False):
