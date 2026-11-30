@@ -6,6 +6,7 @@ The source database is opened read-only. --database can select a pre-migration b
 import argparse
 import copy
 import json
+import mimetypes
 import pathlib
 import shutil
 import socket
@@ -31,7 +32,8 @@ def request(method, path, body=None, token=None, files=None):
         headers['Content-Type'] = 'multipart/form-data; boundary=' + boundary
         payload = ('--' + boundary + '\r\nContent-Disposition: form-data; name="content"\r\n\r\n' + json.dumps(body) + '\r\n').encode()
         for name, data in files:
-            payload += ('--' + boundary + '\r\nContent-Disposition: form-data; name="files"; filename="' + name + '"\r\nContent-Type: image/png\r\n\r\n').encode() + data + b'\r\n'
+            mime = mimetypes.guess_type(name)[0] or 'application/octet-stream'
+            payload += ('--' + boundary + '\r\nContent-Disposition: form-data; name="files"; filename="' + name + '"\r\nContent-Type: ' + mime + '\r\n\r\n').encode() + data + b'\r\n'
         payload += ('--' + boundary + '--\r\n').encode()
     req = urllib.request.Request(ORIGIN + path, data=payload, headers=headers, method=method)
     try:
@@ -121,6 +123,33 @@ def run_staff_descriptions(root, moderator):
     print('PASS: staff JSON descriptions, formatting, public reads, per-locale clearing, invalid text rejection, position and education preservation')
 
 
+def run_ticket_logo(moderator):
+    image = (ROOT/'pb_migrations/home-assets/logo.png').read_bytes()
+    path = '/api/theater/content/t_site_settings'
+    settings = expect(*request('GET', path, token=moderator))['items'][0]
+    save_path = path + '/' + settings['record']['id']
+    settings_path = '/api/collections/t_site_settings/records/' + settings['record']['id']
+    svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="40" height="20"/></svg>'
+    jpeg = (ROOT / 'pb_migrations/content-assets/director.jpg').read_bytes()
+    for filename, data, mime in [
+        ('tickets.png', image, 'image/png'),
+        ('tickets.jpg', jpeg, 'image/jpeg'),
+        ('tickets.svg', svg, 'image/svg+xml'),
+    ]:
+        settings['record']['ticket_logo'] = '@upload:0'
+        settings = expect(*request('POST', save_path, settings, moderator, files=[(filename, data)]))
+        public = expect(*request('GET', settings_path))
+        assert public['ticket_logo'] == settings['record']['ticket_logo']
+        media_path = '/api/files/{collectionId}/{id}/{ticket_logo}'.format(**public)
+        with urllib.request.urlopen(ORIGIN + media_path, timeout=30) as response:
+            assert response.headers.get_content_type() == mime
+            assert response.read() == data
+    settings['record']['ticket_logo'] = ''
+    assert expect(*request('POST', save_path, settings, moderator, files=[]))['record']['ticket_logo'] == ''
+    assert expect(*request('GET', settings_path))['ticket_logo'] == ''
+    print('PASS: ticket logo upload, replacement, public delivery in PNG/JPEG/SVG and removal')
+
+
 def run(legal_only=False, staff_only=False):
     root = expect(*request('POST', '/api/collections/_superusers/auth-with-password', {'identity': 'content-fixture@example.com', 'password': PASSWORD}))['token']
     tokens = {}
@@ -137,6 +166,7 @@ def run(legal_only=False, staff_only=False):
     if legal_only:
         run_legal(root, moderator)
         return
+    run_ticket_logo(moderator)
     path = '/api/theater/content/t_page_about'
     for token in [None,tokens['moderator-space'],tokens['manager-theater'],tokens['viewer-theater']]:
         for method, url in [('GET',path),('POST',path+'/new'),('DELETE',path+'/anything')]:

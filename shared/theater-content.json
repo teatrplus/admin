@@ -1931,6 +1931,11 @@
             "type": "localized"
           },
           {
+            "name": "ticket_logo",
+            "label": "Ticket provider logo (JPG, PNG, SVG) / Логотип билетного оператора (JPG, PNG, SVG)",
+            "type": "file"
+          },
+          {
             "name": "ticket_button",
             "label": "Ticket operator / Билетный оператор",
             "type": "owned",
